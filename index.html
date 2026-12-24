@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101010">
+  <title>LEVEL UP 2027</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root{color-scheme:dark;--bg:#101010;--panel:#1b1b1b;--muted:#aaa;--line:#303030;--accent:#d6ff62}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{padding:28px 20px 18px;background:linear-gradient(145deg,#202020,#101010)}
+    .eyebrow{color:var(--accent);font-size:11px;letter-spacing:2px;font-weight:800}
+    h1{font-size:30px;margin:8px 0 4px;letter-spacing:-1px}header p{margin:0;color:var(--muted);font-size:14px}
+    main{padding:16px 16px 100px;max-width:680px;margin:auto}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+    .stat,.section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}
+    .stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:5px}
+    .progress{height:7px;background:#383838;border-radius:10px;overflow:hidden;margin-top:12px}.progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+    .section{margin-top:13px}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    h2{font-size:17px;margin:0}.section-head small{color:var(--muted)}
+    .task{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+    .task:first-of-type{border-top:0}.task input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+    .task label{flex:1}.task b{display:block;font-size:14px}.task small{color:var(--muted);font-size:12px}
+    .task.done b{text-decoration:line-through;color:#888}
+    button{border:0;border-radius:12px;background:var(--accent);color:#111;font-weight:800;padding:12px 14px;font-size:14px}
+    .secondary{background:#303030;color:#fff}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .note{color:var(--muted);font-size:12px;line-height:1.5;margin-top:14px}
+    nav{position:fixed;bottom:0;left:0;right:0;background:#171717ee;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:22px}
+    nav span{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">YOUR PERSONAL OPERATING SYSTEM</div>
+  <h1>LEVEL UP <span style="color:var(--accent)">2027</span></h1>
+  <p id="today">Build discipline. Track progress. Do the work.</p>
+</header>
+<main>
+  <div class="stats">
+    <div class="stat"><small>Today's progress</small><strong id="count">0 / 0</strong><div class="progress"><span id="bar"></span></div></div>
+    <div class="stat"><small>Consistency</small><strong id="percent">0%</strong><small>Tasks completed today</small></div>
+  </div>
+  <div id="routine"></div>
+  <div class="section">
+    <div class="section-head"><h2>Daily reflection</h2><small>Take 2 minutes</small></div>
+    <textarea id="reflection" placeholder="What went well? What needs work tomorrow?" style="width:100%;min-height:90px;background:#111;color:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font:14px inherit"></textarea>
+    <div class="actions"><button id="saveReflection">Save reflection</button><button class="secondary" id="reset">Reset today's ticks</button></div>
+    <p class="note">Your checklist and reflection are saved locally in this browser on this device. This starter version does not yet send background alarms or sync data to other devices.</p>
+  </div>
+</main>
+<nav><span>◉ Today</span><span>▤ Habits</span><span>↗ Progress</span><span>⚙ Settings</span></nav>
+<script>
+const groups = [
+ ["MORNING",[
+  ["6:30 AM","Wake up, make your bed and drink water"],
+  ["6:40 AM","Prayer, scripture or quiet reflection"],
+  ["7:00 AM","Brush, floss and tongue-clean"],
+  ["7:15 AM","Shower, skincare and get dressed"],
+  ["7:45 AM","Breakfast"]
+ ]],
+ ["WORK & GROWTH",[
+  ["9:00 AM","Plan the day and choose 3 priorities"],
+  ["9:30 AM","Tattoo business: clients, practice or content"],
+  ["1:00 PM","Lunch and short reset"]
+ ]],
+ ["FITNESS & EVENING",[
+  ["4:30 PM","Gym session or scheduled recovery"],
+  ["6:30 PM","Dinner and hydrate"],
+  ["8:00 PM","Review spending, savings and bookings"],
+  ["9:00 PM","Brush, floss, skincare and prepare for tomorrow"],
+  ["10:00 PM","Reading, prayer and wind down"],
+  ["10:30 PM","Sleep"]
+ ]]
+];
+const todayKey = new Date().toISOString().slice(0,10);
+const storeKey = "levelup2027-"+todayKey;
+let state = JSON.parse(localStorage.getItem(storeKey)||"{}");
+document.getElementById("today").textContent = new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})+" · One day at a time.";
+function render(){
+ const root=document.getElementById("routine");root.innerHTML="";
+ let total=0,done=0;
+ groups.forEach(([name,tasks],gi)=>{
+  const section=document.createElement("section");section.className="section";
+  const head=document.createElement("div");head.className="section-head";
+  head.innerHTML=`<h2>${name}</h2><small>${tasks.length} activities</small>`;section.append(head);
+  tasks.forEach(([time,label],ti)=>{
+   const id=gi+"-"+ti;total++;if(state[id])done++;
+   const row=document.createElement("div");row.className="task"+(state[id]?" done":"");
+   const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!state[id];cb.id="t"+id;
+   cb.addEventListener("change",()=>{state[id]=cb.checked;localStorage.setItem(storeKey,JSON.stringify(state));render()});
+   const text=document.createElement("label");text.htmlFor=cb.id;text.innerHTML=`<b>${label}</b><small>${time}</small>`;
+   row.append(cb,text);section.append(row);
+  });
+  root.append(section);
+ });
+ const pct=total?Math.round(done/total*100):0;
+ document.getElementById("count").textContent=done+" / "+total;
+ document.getElementById("percent").textContent=pct+"%";
+ document.getElementById("bar").style.width=pct+"%";
+}
+document.getElementById("saveReflection").onclick=()=>{localStorage.setItem("levelup-reflection-"+todayKey,document.getElementById("reflection").value);alert("Reflection saved on this device.")};
+document.getElementById("reflection").value=localStorage.getItem("levelup-reflection-"+todayKey)||"";
+document.getElementById("reset").onclick=()=>{if(confirm("Reset today's completed tasks?")){state={};localStorage.setItem(storeKey,"{}");render()}};
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body>
+</html>
